@@ -14,23 +14,43 @@ def main():
     numero_seq = 0
 
     while True:
-        texto = input("Digite uma mensagem: ")
+        texto = input("\nDigite a mensagem ou 'sair': ")
+        if texto.lower() == 'sair':
+            break
 
-        checksum = gerar_checksum(texto)
-        pacote = f"{numero_seq}|{checksum}|0|{texto}"
+        print("\n=== MENU ===")
+        print("1. Entrega normal")
+        print("2. Corromper dados")
+        print("3. Inserir atraso artificial")
+
+        escolha = input("Escolha uma opção: ")
+
+        checksum_envio = gerar_checksum(texto)
+        atraso_flag = 0
+
+        if escolha == "2":
+            checksum_envio = 999
+        elif escolha == "3":
+            atraso_flag = 1
+
+        pacote = f"{numero_seq}|{checksum_envio}|{atraso_flag}|{texto}"
 
         while True:
+            print(f"[CLIENTE] Enviando pacote Seq={numero_seq} (Atraso={atraso_flag})")
             socket_udp.sendto(pacote.encode(), (IP_SERVIDOR, PORTA_SERVIDOR))
 
             try:
                 resposta, _ = socket_udp.recvfrom(1024)
-                ack = resposta.decode()
+                ack_recebido = resposta.decode()
+                print(f"[CLIENTE] ACK recebido: {ack_recebido}")
 
-                if ack == f"ACK|{numero_seq}":
+                if ack_recebido == f"ACK|{numero_seq}":
+                    print("[CLIENTE] Confirmação recebida. Alternando sequência.✅")
                     numero_seq = 1 - numero_seq
                     break
+
             except socket.timeout:
-                print("Timeout! Reenviando pacote...")
+                print("[CLIENTE] Timeout! Retransmitindo pacote...")
 
 if _name_ == "_main_":
     main()
