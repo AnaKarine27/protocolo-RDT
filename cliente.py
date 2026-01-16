@@ -4,6 +4,9 @@ IP_SERVIDOR = "localhost"
 PORTA_SERVIDOR = 5000
 TIMEOUT = 3.0
 
+def gerar_checksum(mensagem):
+    return sum(ord(char) for char in mensagem) % 256
+
 def main():
     socket_udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     socket_udp.settimeout(TIMEOUT)
@@ -11,17 +14,23 @@ def main():
     numero_seq = 0
 
     while True:
-        mensagem = input("Digite uma mensagem: ")
+        texto = input("Digite uma mensagem: ")
 
-        pacote = f"{numero_seq}|{mensagem}"
-        socket_udp.sendto(pacote.encode(), (IP_SERVIDOR, PORTA_SERVIDOR))
+        checksum = gerar_checksum(texto)
+        pacote = f"{numero_seq}|{checksum}|0|{texto}"
 
-        try:
-            resposta, _ = socket_udp.recvfrom(1024)
-            print(f"Resposta recebida: {resposta.decode()}")
-            numero_seq = 1 - numero_seq
-        except socket.timeout:
-            print("Timeout ao aguardar resposta")
+        while True:
+            socket_udp.sendto(pacote.encode(), (IP_SERVIDOR, PORTA_SERVIDOR))
+
+            try:
+                resposta, _ = socket_udp.recvfrom(1024)
+                ack = resposta.decode()
+
+                if ack == f"ACK|{numero_seq}":
+                    numero_seq = 1 - numero_seq
+                    break
+            except socket.timeout:
+                print("Timeout! Reenviando pacote...")
 
 if _name_ == "_main_":
     main()
