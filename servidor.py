@@ -1,5 +1,5 @@
 import socket
-import time 
+import time
 
 PORTA_SERVIDOR = 5000
 
@@ -39,7 +39,11 @@ def main():
                 print(f"[SERVIDOR] PACOTE CORROMPIDO!\nCalculado={checksum_calculado} | Recebido={checksum_recebido}")
                 print("[SERVIDOR] Ignorar pacote: ACK não enviado!🚫")
                 continue
-        
+            
+            if flag_atraso == 1:
+                print("[SERVIDOR] Atraso artificial aplicado. Aguardando 5s...⏱️")
+                time.sleep(5)
+
             if sequencia_recebida == sequencia_esperada:
                 print(f"[SERVIDOR] Pacote correto (Sequência={sequencia_recebida}).✅")
                 print(f"[SERVIDOR] Processando dados: {dados}⚙️")
