@@ -1,4 +1,5 @@
 import socket
+import time 
 
 PORTA_SERVIDOR = 5000
 
@@ -11,6 +12,8 @@ def main():
 
     print(f"SERVIDOR RD3 RODANDO NA PORTA {PORTA_SERVIDOR}🚀")
     
+    sequencia_esperada = 0
+
     while True:
         try:
             pacote_recebido, endereco_cliente = socket_udp.recvfrom(1024)
@@ -27,9 +30,32 @@ def main():
                 continue
 
             checksum_calculado = gerar_checksum(dados)
+        
             print(
                 f"\n[SERVIDOR] Recebido -> Seq={sequencia_recebida} | Dados='{dados}' | Checksum={checksum_recebido}📤"
             )
+
+            if checksum_recebido != checksum_calculado:
+                print(f"[SERVIDOR] PACOTE CORROMPIDO!\nCalculado={checksum_calculado} | Recebido={checksum_recebido}")
+                print("[SERVIDOR] Ignorar pacote: ACK não enviado!🚫")
+                continue
+        
+            if sequencia_recebida == sequencia_esperada:
+                print(f"[SERVIDOR] Pacote correto (Sequência={sequencia_recebida}).✅")
+                print(f"[SERVIDOR] Processando dados: {dados}⚙️")
+
+                ack = f"ACK|{sequencia_esperada}"
+                socket_udp.sendto(ack.encode(), endereco_cliente)
+                print(f"[SERVIDOR] ACK enviado: {ack}📤")
+            
+                sequencia_esperada = 1 - sequencia_esperada
+            
+            else:
+                print(f"[SERVIDOR] Pacote duplicado detectado⚠️\nEsperado={sequencia_esperada} | Recebido={sequencia_recebida}.")
+                print("[SERVIDOR] Reenviando ACK do último pacote válido.🔁")
+
+                ack_envio = f"ACK|{sequencia_recebida}"
+                socket_udp.sendto(ack_envio.encode(), endereco_cliente)
 
         except Exception as erro:
             print(f"[SERVIDOR] Erro: {erro}")
