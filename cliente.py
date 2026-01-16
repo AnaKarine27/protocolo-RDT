@@ -52,5 +52,5 @@ def main():
             except socket.timeout:
                 print("[CLIENTE] Timeout! Retransmitindo pacote...")
 
-if _name_ == "_main_":
+if __name__ == "__main__":
     main()
